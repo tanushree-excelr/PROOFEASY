@@ -7,24 +7,35 @@ export class BlockchainService {
 
   constructor() {
     this.client = new Client(
-      'https://testnetrpc.mstblockchain.com',
-      '0x31ae8082a4c7e148e6fcbaddcc8bd458f0e56ac74ceef4f66f45559c350c4225',
+      process.env.RPC_URL,
+      process.env.PRIVATE_KEY,
     );
   }
 
   async createTransaction(data: string) {
+    if (!data) {
+      return {
+        success: false,
+        message: 'Data is required',
+      };
+    }
+
     const tx = {
       to: '0x0000000000000000000000000000000000000000',
       value: '0',
-      data: '0x' + Buffer.from(data).toString('hex'),
+      data:
+        '0x' +
+        Buffer.from(data).toString('hex'),
     };
 
     try {
-      const txHash = await this.client.signer.sendTransaction(tx);
+      const txHash =
+        await this.client.signer.sendTransaction(tx);
 
       return {
         success: true,
-        transactionHash: txHash,
+        transaction_id: txHash.hash || txHash,
+        explorer_url: `https://testnet.mstscan.com/tx/${txHash.hash || txHash}`,
       };
     } catch (error: any) {
       return {
@@ -35,12 +46,22 @@ export class BlockchainService {
   }
 
   async getStatus(txHash: string) {
+    if (!txHash) {
+      return {
+        success: false,
+        message: 'transaction_id is required',
+      };
+    }
+
     try {
       const receipt =
-        await this.client.provider.getTransactionReceipt(txHash);
+        await this.client.provider.getTransactionReceipt(
+          txHash,
+        );
 
       return {
-        success: true,
+        blockchained: receipt ? true : false,
+        transaction_id: txHash,
         receipt,
       };
     } catch (error: any) {
@@ -59,9 +80,10 @@ export class BlockchainService {
 
   async getBalance() {
     try {
-      const balance = await this.client.provider.getBalance(
-        this.client.signer.address,
-      );
+      const balance =
+        await this.client.provider.getBalance(
+          this.client.signer.address,
+        );
 
       return {
         address: this.client.signer.address,

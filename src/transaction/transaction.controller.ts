@@ -1,4 +1,9 @@
-import { Body, Controller, Get, Post } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  Post,
+} from '@nestjs/common';
 import {
   ApiBody,
   ApiOperation,
@@ -6,7 +11,7 @@ import {
 } from '@nestjs/swagger';
 import { BlockchainService } from '../blockchain/blockchain.service';
 
-@ApiTags('Transactions')
+@ApiTags('ProofEasy Transactions')
 @Controller()
 export class TransactionController {
   constructor(
@@ -14,22 +19,25 @@ export class TransactionController {
   ) {}
 
   @Get('wallet')
-  @ApiOperation({ summary: 'Get Wallet Address' })
+  @ApiOperation({
+    summary: 'Get Wallet Address',
+  })
   async wallet() {
-    return {
-      address: await this.blockchainService.getAddress(),
-    };
+    return await this.blockchainService.getAddress();
   }
 
   @Get('balance')
-  @ApiOperation({ summary: 'Get Wallet Balance' })
+  @ApiOperation({
+    summary: 'Get Wallet Balance',
+  })
   async balance() {
     return await this.blockchainService.getBalance();
   }
 
   @Post('transaction/create')
   @ApiOperation({
-    summary: 'Create Blockchain Transaction',
+    summary:
+      'Store ProofEasy document metadata on MST Blockchain',
   })
   @ApiBody({
     schema: {
@@ -37,12 +45,21 @@ export class TransactionController {
       properties: {
         data: {
           type: 'string',
-          example: 'certificate_hash_123',
+          example:
+            'CERT001|HASH123456789|UNIVERSITY001',
         },
       },
+      required: ['data'],
     },
   })
   async create(@Body() body: any) {
+    if (!body.data) {
+      return {
+        success: false,
+        message: 'Data is required',
+      };
+    }
+
     return await this.blockchainService.createTransaction(
       body.data,
     );
@@ -50,7 +67,8 @@ export class TransactionController {
 
   @Post('status')
   @ApiOperation({
-    summary: 'Get Transaction Status',
+    summary:
+      'Check blockchain status of a transaction',
   })
   @ApiBody({
     schema: {
@@ -58,12 +76,21 @@ export class TransactionController {
       properties: {
         transaction_id: {
           type: 'string',
-          example: '0x123abc',
+          example:
+            '0x123456789abcdef123456789abcdef123456789abcdef',
         },
       },
+      required: ['transaction_id'],
     },
   })
   async status(@Body() body: any) {
+    if (!body.transaction_id) {
+      return {
+        success: false,
+        message: 'transaction_id is required',
+      };
+    }
+
     return await this.blockchainService.getStatus(
       body.transaction_id,
     );

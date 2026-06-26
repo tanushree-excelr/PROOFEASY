@@ -46,31 +46,52 @@ export class BlockchainService {
   }
 
   async getStatus(txHash: string) {
-    if (!txHash) {
-      return {
-        success: false,
-        message: 'transaction_id is required',
-      };
-    }
-
-    try {
-      const receipt =
-        await this.client.provider.getTransactionReceipt(
-          txHash,
-        );
-
-      return {
-        blockchained: receipt ? true : false,
-        transaction_id: txHash,
-        receipt,
-      };
-    } catch (error: any) {
-      return {
-        success: false,
-        error: error.message,
-      };
-    }
+  if (!txHash) {
+    return {
+      success: false,
+      message: 'transaction_id is required',
+    };
   }
+
+  try {
+    const receipt =
+      await this.client.provider.getTransactionReceipt(
+        txHash,
+      );
+
+    if (!receipt) {
+      return {
+        blockchained: false,
+        transaction_id: txHash,
+        receipt: null,
+      };
+    }
+
+    const cleanedReceipt = JSON.parse(
+      JSON.stringify(
+        receipt,
+        (_, value) =>
+          typeof value === 'bigint'
+            ? value.toString()
+            : value,
+      ),
+    );
+
+    delete cleanedReceipt.blobGasUsed;
+    delete cleanedReceipt.blobGasPrice;
+
+    return {
+      blockchained: true,
+      transaction_id: txHash,
+      receipt: cleanedReceipt,
+    };
+  } catch (error: any) {
+    return {
+      success: false,
+      error: error.message,
+    };
+  }
+}
 
   async getAddress() {
     return {
